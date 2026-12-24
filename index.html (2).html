@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AutoClicker — кликер с циклами</title>
+<script>document.documentElement.className='js';</script>
+<style>
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:#070d1a;color:#dfe9f7;font-family:'PT Sans',Arial,sans-serif;font-size:17px;line-height:1.6}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px}
+a{color:#66b2ff}
+h2{font-size:30px;letter-spacing:.3px;margin-bottom:6px}
+.sub{color:#9fb3c8;margin-bottom:26px;max-width:640px}
+section{padding:58px 0}
+.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .6s,transform .6s}
+.js .reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.js .reveal{opacity:1;transform:none;transition:none}}
+
+.menu{position:sticky;top:0;z-index:50;background:rgba(7,13,26,.9);border-bottom:1px solid #16233a}
+.menu .wrap{display:flex;align-items:center;gap:16px;height:58px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;color:#fff;text-decoration:none}
+.logo svg{filter:drop-shadow(0 0 6px #1e6fff)}
+.menu nav{display:flex;gap:16px;margin-left:auto;flex-wrap:wrap}
+.menu nav a{color:#9fb3c8;text-decoration:none;font-size:15px;transition:color .2s}
+.menu nav a:hover{color:#66b2ff}
+.btn-mini{background:#1e6fff;color:#fff;border:0;border-radius:10px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;display:inline-block;transition:.2s}
+.btn-mini:hover{background:#3d8bff;box-shadow:0 0 18px rgba(30,111,255,.5)}
+@media (max-width:720px){.menu nav a{display:none}}
+
+.hero{position:relative;padding:76px 0 60px;background:radial-gradient(900px 380px at 50% -60px,rgba(30,111,255,.22),transparent 70%)}
+.hero:before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(102,178,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(102,178,255,.06) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:linear-gradient(#000 25%,transparent 78%);mask-image:linear-gradient(#000 25%,transparent 78%);pointer-events:none}
+.hero .wrap{position:relative}
+.hero h1{font-size:clamp(36px,6vw,58px);line-height:1.1;background:linear-gradient(90deg,#7cc0ff,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:14px}
+.hero p{color:#c2d3e8;max-width:560px;margin-bottom:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
+.chip{display:inline-flex;align-items:center;gap:7px;background:#101c30;border:1px solid #1c2f4d;border-radius:999px;padding:6px 13px;font-size:14px;color:#c2d3e8}
+.chip i{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:14px 26px;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:9px;transition:.2s}
+.btn-blue{background:#1e6fff;color:#fff}
+.btn-blue:hover{background:#3d8bff;box-shadow:0 0 26px rgba(30,111,255,.55);transform:translateY(-1px)}
+.btn-ghost{background:#101c30;color:#9fc4ff;border:1px solid #1c2f4d}
+.btn-ghost:hover{color:#fff;border-color:#2c4a77}
+
+.duo{display:grid;grid-template-columns:1.05fr .95fr;gap:26px;align-items:center}
+@media (max-width:860px){.duo{grid-template-columns:1fr}}
+.panel{background:#0b1220;border:1px solid #1e3a5f;border-radius:14px;overflow:hidden;box-shadow:0 0 42px rgba(30,111,255,.24);animation:pulse 3.2s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 64px rgba(30,111,255,.4)}}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid #16233a;font-size:13px;color:#9fb3c8}
+.panel-head b{color:#7cc0ff}
+.panel-body{padding:12px}
+.crow{display:flex;align-items:center;gap:8px;background:#12233d;border-radius:9px;padding:9px 12px;font-size:13px;color:#cfe3ff;margin-bottom:8px}
+.crow .cdot{width:20px;height:20px;border-radius:50%;background:#1e6fff;border:2px solid #bfe0ff;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.crow .cx{margin-left:auto;display:flex;gap:6px;color:#66b2ff}
+.pbtn{width:100%;border:0;border-radius:10px;padding:11px;font-weight:700;cursor:pointer;font-family:inherit}
+.pbtn.add{background:#1e6fff;color:#fff;font-size:14px}
+.pbtn.go{background:#22c55e;color:#04210f;font-size:15px}
+.panel-foot{font-size:11px;color:#5a7290;padding:0 14px 12px}
+
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.card{background:#101c30;border:1px solid #1c2f4d;border-radius:16px;padding:22px;transition:transform .25s,box-shadow .25s,border-color .25s}
+.card:hover{transform:translateY(-4px);border-color:#2c4a77;box-shadow:0 10px 34px rgba(0,0,0,.45),0 0 24px rgba(30,111,255,.18)}
+.card h3{font-size:18px;margin-bottom:7px}
+.card p{color:#9fb3c8;font-size:15px}
+.ico{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;background:linear-gradient(135deg,rgba(30,111,255,.28),rgba(167,139,250,.18));border:1px solid #2c4a77}
+.ico svg{filter:drop-shadow(0 0 5px rgba(124,192,255,.7))}
+
+.stat{background:linear-gradient(160deg,#101c30,#0d1730);border:1px solid #1c2f4d;border-radius:16px;padding:20px;transition:transform .25s,box-shadow .25s}
+.stat:hover{transform:translateY(-3px);box-shadow:0 0 26px rgba(30,111,255,.2)}
+.stat-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:#9fb3c8;font-size:14px}
+.stat-top svg{flex:none}
+.stat-num{font-size:34px;font-weight:700;color:#ffd54a;text-shadow:0 0 16px rgba(255,213,74,.35)}
+.stat-num.blue{color:#7cc0ff;text-shadow:0 0 16px rgba(124,192,255,.4)}
+.note{font-size:13px;color:#5a7290;margin-top:14px}
+
+.game-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+@media (max-width:860px){.game-grid{grid-template-columns:1fr}}
+.cps-circle{width:170px;height:170px;border-radius:50%;margin:8px auto 18px;background:radial-gradient(circle at 35% 30%,#4d94ff,#1e6fff 60%);border:4px solid #bfe0ff;cursor:pointer;box-shadow:0 0 38px rgba(30,111,255,.55);transition:transform .08s;position:relative;user-select:none}
+.cps-circle:active{transform:scale(.94)}
+.cps-circle.hot{animation:ring 1s ease-in-out infinite}
+@keyframes ring{50%{box-shadow:0 0 60px rgba(30,111,255,.9)}}
+.cps-timer{text-align:center;color:#9fb3c8;font-size:14px}
+.cps-time{font-size:26px;font-weight:700;color:#ffd54a}
+.cps-result{margin-top:14px;min-height:52px;text-align:center;color:#cfe3ff;font-size:15px}
+.cps-result b{color:#7cc0ff}
+.float{position:absolute;color:#ffd54a;font-weight:700;pointer-events:none;animation:rise .8s forwards;font-size:16px;text-shadow:0 0 8px rgba(255,213,74,.6)}
+@keyframes rise{to{transform:translateY(-46px);opacity:0}}
+.save-row{display:flex;gap:8px;margin-top:10px}
+.save-row input{flex:1;min-width:0;background:#0b1220;border:1px solid #1c2f4d;border-radius:9px;color:#dfe9f7;padding:9px 12px;font-family:inherit;font-size:15px}
+.save-row input:focus{outline:2px solid #1e6fff}
+
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th{text-align:left;color:#9fb3c8;font-size:13px;font-weight:400;padding:9px 10px;border-bottom:1px solid #1c2f4d}
+.tbl td{padding:9px 10px;border-bottom:1px solid #142238;color:#cfe3ff}
+.tbl tr:hover td{background:#12223d}
+.medal{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#1c2f4d;color:#9fb3c8}
+.m1{background:#c9a227;color:#1a1400}
+.m2{background:#9aa7b8;color:#101820}
+.m3{background:#a05a2c;color:#fff}
+.empty{color:#5a7290;font-size:14px;padding:14px 0;text-align:center}
+
+.center{display:flex;justify-content:center}
+.dl-card{background:linear-gradient(150deg,#101c30,#0c1428);border:1px solid #1e3a5f;border-radius:20px;padding:38px 28px;text-align:center;box-shadow:0 0 50px rgba(30,111,255,.14)}
+.badge{display:inline-block;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.45);color:#6ee7a0;border-radius:999px;padding:5px 14px;font-size:13px;margin-bottom:20px}
+.btn-big{font-size:18px;padding:16px 34px}
+.dl-hint{color:#9fb3c8;font-size:14px;margin-top:16px}
+.dl-hint code{background:#0b1220;border:1px solid #1c2f4d;border-radius:6px;padding:2px 8px;font-size:13px;color:#7cc0ff}
+
+.rev-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:start}
+@media (max-width:860px){.rev-grid{grid-template-columns:1fr}}
+.rev-card{background:#101c30;border:1px solid #1c2f4d;border-radius:14px;padding:16px 18px;margin-bottom:12px;transition:border-color .25s}
+.rev-card:hover{border-color:#2c4a77}
+.rev-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.rev-top strong{color:#7cc0ff}
+.rev-stars{color:#ffd54a;letter-spacing:2px;font-size:15px;white-space:nowrap}
+.rev-card p{color:#c2d3e8;font-size:15px}
+.rev-form{display:flex;flex-direction:column;gap:12px}
+.rev-form label{font-size:13px;color:#9fb3c8}
+.rev-form input,.rev-form textarea,.rev-form select{background:#0b1220;border:1px solid #1c2f4d;border-radius:10px;color:#dfe9f7;padding:10px 13px;font-family:inherit;font-size:15px;resize:vertical}
+.rev-form input:focus,.rev-form textarea:focus,.rev-form select:focus{outline:2px solid #1e6fff}
+.form-ok{color:#6ee7a0;font-size:14px;min-height:20px}
+
+footer{border-top:1px solid #16233a;padding:26px 0;color:#5a7290;font-size:13px;text-align:center}
+
+.prem{position:relative;background:linear-gradient(135deg,#241a04,#3a2a00 55%,#241a04);border:1px solid rgba(245,197,66,.4);border-radius:18px;padding:28px;max-width:680px}
+.prem-badge{display:inline-block;background:#f5c542;color:#3a2a00;font-weight:700;font-size:13px;letter-spacing:2px;border-radius:8px;padding:4px 12px;margin-bottom:10px}
+.prem-price{float:right;background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.4);color:#ffd966;font-weight:700;border-radius:10px;padding:6px 14px;font-size:18px}
+.prem h3{font-size:24px;color:#ffd966;margin-bottom:8px}
+.prem>p{color:#e8dcb8;margin-bottom:16px}
+.prem-steps{display:grid;gap:10px;margin-bottom:20px}
+.step{display:flex;gap:12px;align-items:flex-start;background:rgba(245,197,66,.07);border:1px solid rgba(245,197,66,.25);border-radius:12px;padding:12px 14px}
+.step span{flex:0 0 28px;height:28px;border-radius:50%;background:#f5c542;color:#3a2a00;font-weight:700;display:flex;align-items:center;justify-content:center}
+.step b{display:block;color:#fff}
+.step small{color:#d8c68f;font-size:14px}
+.btn-gold{background:linear-gradient(90deg,#f5c542,#ffd966);color:#3a2a00;box-shadow:0 8px 30px rgba(245,197,66,.25)}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 10px 36px rgba(245,197,66,.4)}
+.prem-note{font-size:14px;color:#b3a06a;margin:14px 0 0}
+@media(max-width:720px){.prem{padding:20px}.prem-price{float:none;display:inline-block;margin-bottom:10px}}
+</style>
+</head>
+<body>
+
+<div class="menu">
+  <div class="wrap">
+    <a class="logo" href="#top">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" fill="#66b2ff"/></svg>
+      AutoClicker
+    </a>
+    <nav>
+      <a href="#stats">Статистика</a>
+      <a href="#features">Возможности</a>
+      <a href="#game">CPS-тест</a>
+      <a href="#keys">Клавиши</a>
+      <a href="#premium">Premium</a>
+       <a href="#reviews">Отзывы</a>
+    </nav>
+    <a class="btn-mini" href="#download">Скачать</a>
+  </div>
+</div>
+
+<header class="hero" id="top">
+  <div class="wrap duo">
+    <div>
+      <h1>AutoClicker</h1>
+      <p>Кликер с циклами: ставишь точки на экране, задаёшь нажатия и паузы — и он сам ходит по кругу. Нажатия проходят сквозь кружки прямо в браузер или игру.</p>
+      <div class="chips">
+        <span class="chip"><i></i>до 10 циклов</span>
+        <span class="chip"><i></i>разброс времени ±25%</span>
+        <span class="chip"><i></i>4 горячие клавиши</span>
+        <span class="chip"><i></i>кружки прозрачны для кликов</span>
+      </div>
+      <div class="hero-btns">
+        <a class="btn btn-blue" href="#download"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Скачать файл</a>
+        <a class="btn btn-ghost" href="#game">Проверить свой CPS</a>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><b>⚡ AutoClicker</b><span>Циклы: 2 / 10</span></div>
+      <div class="panel-body">
+        <div class="crow"><span class="cdot">1</span>640,420 • 1 наж. / 2.0 сек<span class="cx">⟲ ✎ ✖</span></div>
+        <div class="crow"><span class="cdot">2</span>812,536 • 3 наж. / 1.5 сек<span class="cx">⟲ ✎ ✖</span></div>
+        <button class="pbtn add" type="button">＋ ДОБАВИТЬ ЦИКЛ</button>
+        <div style="height:8px"></div>
+        <button class="pbtn go" type="button">СТАРТ&nbsp;&nbsp;(F6)</button>
+      </div>
+      <div class="panel-foot">⟲ — переставить точку • ✎ — время • ✖ — удалить</div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="stats">
+  <div class="wrap">
+    <h2 class="reveal">Статистика вживую</h2>
+    <p class="sub reveal">Настоящие счётчики этой страницы: они растут от твоих действий и сохраняются в браузере. Захочешь — подключим живой счётчик по всем посетителям, когда выложим сайт.</p>
+    <div class="g2">
+      <div class="stat reveal">
+        <div class="stat-top"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 19h16" stroke="#7cc0ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Скачиваний файла</div>
+        <div class="stat-num" data-key="dl">0</div>
+      </div>
+      <div class="stat reveal">
+        <div class="stat-top"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M5 3l14 8-6 2-2 6-6-16z" stroke="#7cc0ff" stroke-width="2" stroke-linejoin="round"/></svg>Кликов сделано</div>
+        <div class="stat-num blue" data-key="cl">0</div>
+      </div>
+      <div class="stat reveal">
+        <div class="stat-top"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" stroke="#ffd54a" stroke-width="2" stroke-linejoin="round"/></svg>Лучший CPS</div>
+        <div class="stat-num" data-key="best">0.00</div>
+      </div>
+      <div class="stat reveal">
+        <div class="stat-top"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="#7cc0ff" stroke-width="2"/><path d="M12 9v4l3 2M9 2h6" stroke="#7cc0ff" stroke-width="2" stroke-linecap="round"/></svg>Тестов пройдено</div>
+        <div class="stat-num blue" data-key="tests">0</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2 class="reveal">Возможности</h2>
+    <p class="sub reveal">Всё, что умеет вторая версия кликера — после исправления двух ошибок.</p>
+    <div class="g2">
+      <div class="card reveal">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8" stroke="#7cc0ff" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#7cc0ff"/></svg></div>
+        <h3>До 10 циклов</h3>
+        <p>Ставь точки в любых приложениях и окнах — кликер идёт по кругу от первой до последней.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3v3m0 12v3M3 12h3m12 0h3" stroke="#7cc0ff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="#7cc0ff" stroke-width="2"/></svg></div>
+        <h3>Точки фиксируются</h3>
+        <p>Кружок стоит ровно там, где поставлен. Двигаешь курсор — точка не сдвигается ни на пиксель.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 12h16m-4-4 4 4-4 4" stroke="#7cc0ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h3>Клик сквозь кружок</h3>
+        <p>Нажатие проходит в приложение под точкой: в браузер, в игру, на рабочий стол.</p>
+      </div>
+      <div class="card reveal">
+        <div class="ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="13" r="8" stroke="#7cc0ff" stroke-width="2"/><path d="M12 9v4l3 2" stroke="#7cc0ff" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <h3>Разброс пауз ±25%</h3>
+        <p>Время между нажатиями слегка «плывёт» вокруг заданного — клики не выглядят механическими.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="game">
+  <div class="wrap">
+    <h2 class="reveal">Проверь свой CPS</h2>
+    <p class="sub reveal">CPS — кликов в секунду. Кликай по кругу 10 секунд и попадай в таблицу лидеров.</p>
+    <div class="game-grid">
+      <div class="card reveal" style="text-align:center">
+        <div class="cps-circle" id="cps-circle"><div class="float" style="display:none"></div></div>
+        <div class="cps-timer">Осталось: <span class="cps-time" id="cps-time">10.0</span> сек</div>
+        <div class="cps-result" id="cps-result">Нажми на круг, чтобы начать</div>
+        <div class="save-row" id="save-row" style="display:none">
+          <input id="lb-name" maxlength="20" placeholder="Твоё имя">
+          <button class="btn-mini" id="lb-save" type="button">В таблицу</button>
+        </div>
+      </div>
+      <div class="card reveal">
+        <h3>Таблица лидеров</h3>
+        <div id="lb-empty" class="empty">Пока пусто. Пройди тест — и стань первым!</div>
+        <div style="overflow-x:auto">
+        <table class="tbl" id="lb-table" style="display:none">
+          <thead><tr><th style="width:44px">№</th><th>Имя</th><th>CPS</th></tr></thead>
+          <tbody id="lb-body"></tbody>
+        </table>
+        </div>
+        <p class="note">Результаты хранятся в этом браузере. Общую таблицу для всех посетителей сделаем позже — нужен небольшой сервер, это несложно.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="keys">
+  <div class="wrap">
+    <h2 class="reveal">Горячие клавиши</h2>
+    <p class="sub reveal">Работают в любой момент, даже когда панель кликера не на виду.</p>
+    <div class="card reveal" style="overflow-x:auto;padding:8px 18px">
+      <table class="tbl">
+        <thead><tr><th>Клавиша</th><th>Действие</th></tr></thead>
+        <tbody>
+          <tr><td><b>F6</b></td><td>Старт / стоп кликера</td></tr>
+          <tr><td><b>F9</b></td><td>Предыдущая вкладка браузера</td></tr>
+          <tr><td><b>F10</b></td><td>Следующая вкладка браузера</td></tr>
+          <tr><td><b>Esc</b></td><td>Отмена выбора точки</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <div class="dl-card reveal">
+      <div class="badge">версия 2.0 — точки фиксируются, кружки прозрачны для кликов</div>
+      <div class="center">
+        <button class="btn btn-blue btn-big" id="btn-dl" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Скачать файл кликера</button>
+      </div>
+      <p class="dl-hint">Файл кликера хранится на Google Drive. Если Drive покажет предупреждение о проверке на вирусы — нажми «Скачать всё равно» (Download anyway), это обычное сообщение для exe-файлов.</p>
+      <p class="dl-hint" id="dl-note" style="color:#5a7290;margin-top:8px"></p>
+    </div>
+  </div>
+</section>
+
+<section id="premium">
+  <div class="wrap">
+    <h2 class="reveal">Premium</h2>
+    <p class="sub reveal">Приятные звуки кликов — как у настоящей клавиатуры. Покупка в пару шагов.</p>
+    <div class="prem reveal">
+      <div class="prem-price">99 ₽</div>
+      <div class="prem-badge">PREMIUM</div>
+      <h3>Звуковые клики</h3>
+      <p>Шесть звуков на выбор: «Клавиша», «Механика», «Пузырик», «Монетка», «Мягкий бум» и «Тихий типинг». Выбираются прямо в программе и запоминаются между запусками.</p>
+      <div class="prem-steps">
+        <div class="step"><span>1</span><div><b>Напиши мне в Telegram</b><small>Скажи, что хочешь Premium — отвечу и сориентирую по оплате</small></div></div>
+        <div class="step"><span>2</span><div><b>Получи ключ</b><small>После оплаты пришлю ключ вида NEON-XXXX-XXXX</small></div></div>
+        <div class="step"><span>3</span><div><b>Введи ключ в программе</b><small>Кнопка «Активировать» — и звуки включатся</small></div></div>
+      </div>
+      <a class="btn btn-gold" href="https://t.me/DurovKentxx" target="_blank" rel="noopener">Написать в Telegram — @DurovKentxx</a>
+      <p class="prem-note">Ключ активируется один раз, привязки к компьютеру нет — сработает у любого пользователя.</p>
+    </div>
+  </div>
+</section>
+
+<section id="reviews">
+  <div class="wrap">
+    <h2 class="reveal">Отзывы</h2>
+    <p class="sub reveal">Отзыв может оставить любой — покупка Premium не нужна. Напиши, что понравилось или что бы добавил.</p>
+    <div class="rev-grid">
+      <div>
+        <div id="rev-empty" class="card reveal"><p style="text-align:center">Отзывов пока нет — первый может стать твоим. Оставь его в форме рядом.</p></div>
+        <div id="rev-list"></div>
+      </div>
+      <div class="card reveal">
+        <h3>Оставить отзыв</h3>
+        <form class="rev-form" id="rev-form" style="margin-top:12px">
+          <div>
+            <label for="rev-name">Имя</label>
+            <input id="rev-name" maxlength="24" placeholder="Как тебя зовут" style="width:100%">
+          </div>
+          <div>
+            <label for="rev-stars">Оценка</label>
+            <select id="rev-stars" style="width:100%">
+              <option value="5">★★★★★ — супер</option>
+              <option value="4">★★★★ — хорошо</option>
+              <option value="3">★★★ — нормально</option>
+              <option value="2">★★ — так себе</option>
+              <option value="1">★ — не понравилось</option>
+            </select>
+          </div>
+          <div>
+            <label for="rev-text">Отзыв</label>
+            <textarea id="rev-text" rows="3" maxlength="300" placeholder="Что понравилось, что добавить?" style="width:100%"></textarea>
+          </div>
+          <button class="btn-mini" type="submit" style="align-self:flex-start;padding:10px 22px">Отправить отзыв</button>
+          <button class="btn-mini" id="rev-copy" type="button" style="align-self:flex-start;padding:10px 22px;display:none">Скопировать и отправить в Telegram</button>
+          <div class="form-ok" id="rev-ok"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="ideas">
+  <div class="wrap">
+    <h2 class="reveal">Идеи и предложения</h2>
+    <p class="sub reveal">Есть идея для новой функции, режима или настройки? Нашёл баг? Напиши автору напрямую — лучшие идеи попадут в следующую версию кликера.</p>
+    <div class="card reveal" style="text-align:center;padding:34px 24px;border:1px solid #2a5d9c;background:linear-gradient(160deg,#0d1b33,#0a1426)">
+      <div style="font-size:40px;line-height:1;margin-bottom:10px">💡</div>
+      <h3 style="font-size:22px">Напиши автору — @DurovKentxx</h3>
+      <p class="sub" style="max-width:520px;margin:10px auto 18px">Идеи, баги и вопросы по Premium — я читаю чат лично и отвечаю сам. Если твоя идея встанет в обновление, тебя упомяну в списке изменений.</p>
+      <a class="btn btn-blue btn-big" style="display:inline-block;text-decoration:none" href="https://t.me/DurovKentxx" target="_blank" rel="noopener">Написать в Telegram</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">AutoClicker • <a href="#premium" style="color:#f5c542;text-decoration:none">Купить Premium</a> • <a href="#ideas" style="color:#66b2ff;text-decoration:none">Предложить идею</a> • 2026</div>
+</footer>
+
+<pre id="pycode" hidden># -*- coding: utf-8 -*-
+# AutoClicker: циклы с фиксированными точками, клик проходит сквозь кружки
+
+import tkinter as tk
+import threading
+import time
+import random
+import ctypes
+import pyautogui
+import keyboard
+
+pyautogui.FAILSAFE = False
+pyautogui.PAUSE = 0.05
+
+GWL_EXSTYLE = -20
+WS_EX_LAYERED = 0x80000
+WS_EX_TRANSPARENT = 0x20
+
+
+def set_clickthrough(win):
+    # делаем окно кружка прозрачным для мыши: клики проходят сквозь него
+    win.update_idletasks()
+    hwnd = ctypes.windll.user32.GetParent(win.winfo_id())
+    style = ctypes.windll.user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+    ctypes.windll.user32.SetWindowLongW(
+        hwnd, GWL_EXSTYLE, style | WS_EX_LAYERED | WS_EX_TRANSPARENT)
+
+
+class AutoClicker:
+    def __init__(self):
+        self.root = tk.Tk()
+        self.root.title(&quot;AutoClicker&quot;)
+        self.root.configure(bg=&quot;#0b1220&quot;)
+        self.root.attributes(&quot;-topmost&quot;, True)
+        self.root.resizable(False, False)
+        self.root.protocol(&quot;WM_DELETE_WINDOW&quot;, self.quit)
+
+        self.cycles = []      # словари: x, y, clicks, pause, dot
+        self.running = False
+
+        head = tk.Frame(self.root, bg=&quot;#0b1220&quot;)
+        head.pack(fill=&quot;x&quot;, padx=10, pady=(10, 4))
+        tk.Label(head, text=&quot;⚡ AutoClicker&quot;, font=(&quot;Segoe UI&quot;, 14, &quot;bold&quot;),
+                 bg=&quot;#0b1220&quot;, fg=&quot;#66b2ff&quot;).pack(side=&quot;left&quot;)
+        self.counter_lbl = tk.Label(head, text=&quot;Циклы: 0 / 10&quot;, font=(&quot;Segoe UI&quot;, 10),
+                                    bg=&quot;#0b1220&quot;, fg=&quot;#9fb3c8&quot;)
+        self.counter_lbl.pack(side=&quot;right&quot;)
+
+        self.list_frame = tk.Frame(self.root, bg=&quot;#0b1220&quot;, width=340)
+        self.list_frame.pack(padx=10, pady=4, fill=&quot;both&quot;)
+
+        self.add_btn = tk.Button(self.root, text=&quot;＋ ДОБАВИТЬ ЦИКЛ&quot;,
+                                 font=(&quot;Segoe UI&quot;, 11, &quot;bold&quot;),
+                                 bg=&quot;#1e6fff&quot;, fg=&quot;white&quot;, bd=0, cursor=&quot;hand2&quot;,
+                                 activebackground=&quot;#3d8bff&quot;, activeforeground=&quot;white&quot;,
+                                 command=self.pick_point)
+        self.add_btn.pack(fill=&quot;x&quot;, padx=10, pady=(2, 4))
+
+        self.run_btn = tk.Button(self.root, text=&quot;СТАРТ  (F6)&quot;,
+                                 font=(&quot;Segoe UI&quot;, 12, &quot;bold&quot;),
+                                 bg=&quot;#22c55e&quot;, fg=&quot;#04210f&quot;, bd=0, cursor=&quot;hand2&quot;,
+                                 activebackground=&quot;#4ade80&quot;, activeforeground=&quot;#04210f&quot;,
+                                 command=self.toggle_run)
+        self.run_btn.pack(fill=&quot;x&quot;, padx=10, pady=(0, 4))
+
+        self.status = tk.Label(self.root, text=&quot;Готово&quot;, font=(&quot;Segoe UI&quot;, 9),
+                               bg=&quot;#0b1220&quot;, fg=&quot;#9fb3c8&quot;, anchor=&quot;w&quot;)
+        self.status.pack(fill=&quot;x&quot;, padx=10, pady=(0, 4))
+
+        tk.Label(self.root, text=&quot;⟲ — переставить точку  •  ✎ — время  •  ✖ — удалить&quot;,
+                 font=(&quot;Segoe UI&quot;, 8), bg=&quot;#0b1220&quot;, fg=&quot;#5a7290&quot;).pack(fill=&quot;x&quot;, padx=10, pady=(0, 8))
+
+        keyboard.add_hotkey(&quot;f6&quot;, lambda: self.root.after(0, self.toggle_run))
+        keyboard.add_hotkey(&quot;f9&quot;, lambda: pyautogui.hotkey(&quot;ctrl&quot;, &quot;shift&quot;, &quot;tab&quot;))
+        keyboard.add_hotkey(&quot;f10&quot;, lambda: pyautogui.hotkey(&quot;ctrl&quot;, &quot;tab&quot;))
+
+        self.refresh()
+        self.root.mainloop()
+
+    # ---------- список циклов ----------
+    def refresh(self):
+        for w in self.list_frame.winfo_children():
+            w.destroy()
+        for i, cyc in enumerate(self.cycles, 1):
+            row = tk.Frame(self.list_frame, bg=&quot;#12233d&quot;)
+            row.pack(fill=&quot;x&quot;, pady=2, ipadx=4, ipady=3)
+            tk.Label(row, text=str(i) + &quot;.  &quot; + str(cyc[&#x27;x&#x27;]) + &quot;,&quot; + str(cyc[&#x27;y&#x27;]) + &quot;  •  &quot;
+                     + str(cyc[&#x27;clicks&#x27;]) + &quot; наж. / &quot; + format(cyc[&#x27;pause&#x27;], &#x27;.1f&#x27;) + &quot; сек&quot;,
+                     font=(&quot;Segoe UI&quot;, 9), bg=&quot;#12233d&quot;, fg=&quot;#cfe3ff&quot;).pack(side=&quot;left&quot;, padx=6)
+            tk.Button(row, text=&quot;⟲&quot;, bd=0, bg=&quot;#12233d&quot;, fg=&quot;#66b2ff&quot;, cursor=&quot;hand2&quot;,
+                      command=lambda c=cyc: self.pick_point(c)).pack(side=&quot;right&quot;, padx=2)
+            tk.Button(row, text=&quot;✎&quot;, bd=0, bg=&quot;#12233d&quot;, fg=&quot;#66b2ff&quot;, cursor=&quot;hand2&quot;,
+                      command=lambda c=cyc: self.edit_cycle(c)).pack(side=&quot;right&quot;, padx=2)
+            tk.Button(row, text=&quot;✖&quot;, bd=0, bg=&quot;#12233d&quot;, fg=&quot;#ff6b6b&quot;, cursor=&quot;hand2&quot;,
+                      command=lambda c=cyc: self.remove_cycle(c)).pack(side=&quot;right&quot;, padx=2)
+        self.counter_lbl.config(text=&quot;Циклы: &quot; + str(len(self.cycles)) + &quot; / 10&quot;)
+
+    # ---------- выбор точки ----------
+    def pick_point(self, cycle=None):
+        if cycle is None and len(self.cycles) &gt;= 10:
+            self.set_status(&quot;Максимум 10 циклов&quot;)
+            return
+        ov = tk.Toplevel(self.root)
+        ov.attributes(&quot;-fullscreen&quot;, True)
+        ov.attributes(&quot;-topmost&quot;, True)
+        ov.attributes(&quot;-alpha&quot;, 0.35)
+        ov.configure(bg=&quot;#001428&quot;)
+        ov.grab_set()
+        tk.Label(ov, text=&quot;Клик — поставить точку для цикла\nПКМ или Esc — отмена&quot;,
+                 font=(&quot;Segoe UI&quot;, 15), bg=&quot;#001428&quot;, fg=&quot;#9fc4ff&quot;,
+                 justify=&quot;center&quot;).place(relx=0.5, rely=0.42, anchor=&quot;center&quot;)
+
+        def done(x, y):
+            ov.grab_release()
+            ov.destroy()
+            if cycle is None:
+                self.add_cycle(x, y)
+            else:
+                cycle[&quot;x&quot;], cycle[&quot;y&quot;] = x, y
+                self.move_dot(cycle)
+                self.refresh()
+
+        def cancel():
+            ov.grab_release()
+            ov.destroy()
+
+        ov.bind(&quot;&lt;Button-1&gt;&quot;, lambda e: done(e.x_root, e.y_root))
+        ov.bind(&quot;&lt;Escape&gt;&quot;, lambda e: cancel())
+        ov.bind(&quot;&lt;Button-3&gt;&quot;, lambda e: cancel())
+
+    def add_cycle(self, x, y):
+        cyc = {&quot;x&quot;: x, &quot;y&quot;: y, &quot;clicks&quot;: 1, &quot;pause&quot;: 1.0, &quot;dot&quot;: None}
+        self.cycles.append(cyc)
+        self.make_dot(cyc, len(self.cycles))
+        self.refresh()
+
+    # ---------- кружки ----------
+    def make_dot(self, cyc, number):
+        if cyc[&quot;dot&quot;]:
+            cyc[&quot;dot&quot;].destroy()
+        d = tk.Toplevel(self.root)
+        d.overrideredirect(True)
+        d.attributes(&quot;-topmost&quot;, True)
+        d.attributes(&quot;-transparentcolor&quot;, &quot;#0b1220&quot;)
+        d.geometry(&quot;30x30+&quot; + str(cyc[&#x27;x&#x27;] - 15) + &quot;+&quot; + str(cyc[&#x27;y&#x27;] - 15))
+        cv = tk.Canvas(d, width=30, height=30, bg=&quot;#0b1220&quot;, highlightthickness=0)
+        cv.pack()
+        cv.create_oval(3, 3, 27, 27, fill=&quot;#1e6fff&quot;, outline=&quot;#bfe0ff&quot;, width=2)
+        cv.create_text(15, 15, text=str(number), fill=&quot;white&quot;,
+                       font=(&quot;Segoe UI&quot;, 10, &quot;bold&quot;))
+        d.after(80, lambda: set_clickthrough(d))
+        cyc[&quot;dot&quot;] = d
+
+    def move_dot(self, cyc):
+        cyc[&quot;dot&quot;].geometry(&quot;30x30+&quot; + str(cyc[&#x27;x&#x27;] - 15) + &quot;+&quot; + str(cyc[&#x27;y&#x27;] - 15))
+
+    def remove_cycle(self, cyc):
+        if cyc[&quot;dot&quot;]:
+            cyc[&quot;dot&quot;].destroy()
+        self.cycles.remove(cyc)
+        for i, c in enumerate(self.cycles, 1):   # перенумеровываем кружки
+            self.make_dot(c, i)
+        self.refresh()
+
+    # ---------- редактор ----------
+    def edit_cycle(self, cyc):
+        win = tk.Toplevel(self.root)
+        win.title(&quot;Цикл&quot;)
+        win.configure(bg=&quot;#0b1220&quot;)
+        win.attributes(&quot;-topmost&quot;, True)
+        win.grab_set()
+        win.geometry(&quot;+%d+%d&quot; % (self.root.winfo_rootx(),
+                                 self.root.winfo_rooty() + 140))
+        tk.Label(win, text=&quot;Нажатий:&quot;, bg=&quot;#0b1220&quot;, fg=&quot;#cfe3ff&quot;).grid(row=0, column=0, padx=8, pady=6)
+        e1 = tk.Entry(win, width=6)
+        e1.insert(0, cyc[&quot;clicks&quot;])
+        e1.grid(row=0, column=1, padx=8)
+        tk.Label(win, text=&quot;Пауза, сек:&quot;, bg=&quot;#0b1220&quot;, fg=&quot;#cfe3ff&quot;).grid(row=1, column=0, padx=8, pady=6)
+        e2 = tk.Entry(win, width=6)
+        e2.insert(0, cyc[&quot;pause&quot;])
+        e2.grid(row=1, column=1, padx=8)
+
+        def save():
+            try:
+                cyc[&quot;clicks&quot;] = max(1, int(float(str(e1.get()).replace(&quot;,&quot;, &quot;.&quot;))))
+                cyc[&quot;pause&quot;] = max(0.1, float(str(e2.get()).replace(&quot;,&quot;, &quot;.&quot;)))
+            except ValueError:
+                pass
+            win.destroy()
+            self.refresh()
+
+        tk.Button(win, text=&quot;Сохранить&quot;, command=save, bg=&quot;#1e6fff&quot;, fg=&quot;white&quot;,
+                  bd=0, cursor=&quot;hand2&quot;).grid(row=2, column=0, columnspan=2, pady=8)
+
+    # ---------- работа ----------
+    def toggle_run(self):
+        if self.running:
+            self.running = False
+            self.run_btn.config(text=&quot;СТАРТ  (F6)&quot;, bg=&quot;#22c55e&quot;, fg=&quot;#04210f&quot;)
+            self.set_status(&quot;Остановлено&quot;)
+        else:
+            if not self.cycles:
+                self.set_status(&quot;Сначала добавь хотя бы один цикл&quot;)
+                return
+            self.running = True
+            self.run_btn.config(text=&quot;СТОП  (F6)&quot;, bg=&quot;#ef4444&quot;, fg=&quot;white&quot;)
+            self.set_status(&quot;Работаю…&quot;)
+            threading.Thread(target=self.run_loops, daemon=True).start()
+
+    def run_loops(self):
+        while self.running:
+            for cyc in list(self.cycles):
+                if not self.running:
+                    break
+                for _ in range(cyc[&quot;clicks&quot;]):
+                    if not self.running:
+                        break
+                    pyautogui.click(cyc[&quot;x&quot;], cyc[&quot;y&quot;])
+                    time.sleep(random.uniform(cyc[&quot;pause&quot;] * 0.75, cyc[&quot;pause&quot;] * 1.25))
+                time.sleep(0.2)
+
+    def set_status(self, text):
+        try:
+            self.status.config(text=text)
+        except Exception:
+            pass
+
+    def quit(self):
+        self.running = False
+        try:
+            keyboard.unhook_all()
+        except Exception:
+            pass
+        self.root.destroy()
+
+
+if __name__ == &quot;__main__&quot;:
+    AutoClicker()
+</pre>
+
+<script>
+var LS = window.localStorage;
+function gi(id){return document.getElementById(id);}
+function loadJSON(k,d){try{var v=JSON.parse(LS.getItem(k)||'null');return v===null?d:v;}catch(e){return d;}}
+function fmt(n){return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'\u2009');}
+
+/* ---------- статистика ---------- */
+function statVal(k){
+  if(k==='best')return parseFloat(LS.getItem('ac_bestcps')||'0');
+  return parseInt(LS.getItem(k)||'0',10);
+}
+function countUp(el,target,dec){
+  if(target<=0){el.textContent=dec?(0).toFixed(2):'0';return;}
+  var t0=performance.now(),dur=900;
+  function step(t){
+    var p=Math.min(1,(t-t0)/dur);p=1-Math.pow(1-p,3);
+    el.textContent=dec?(target*p).toFixed(2):fmt(target*p);
+    if(p<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function renderStats(instant){
+  var els=document.querySelectorAll('.stat-num');
+  for(var i=0;i<els.length;i++){
+    var el=els[i],k=el.getAttribute('data-key'),v=statVal(k);
+    if(instant||!('IntersectionObserver' in window)){
+      el.textContent=k==='best'?v.toFixed(2):fmt(v);
+    }else{
+      countUp(el,v,k==='best');
+    }
+  }
+}
+function observedStats(){
+  if(!('IntersectionObserver' in window)){renderStats(true);return;}
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){renderStats(true);io.disconnect();}
+    });
+  },{threshold:.3});
+  io.observe(gi('stats'));
+}
+
+/* ---------- выплывание блоков ---------- */
+function initReveal(){
+  if(!('IntersectionObserver' in window)){return;}
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}
+    });
+  },{threshold:.12});
+  var els=document.querySelectorAll('.reveal');
+  for(var i=0;i<els.length;i++)io.observe(els[i]);
+}
+
+/* ---------- CPS-тест ---------- */
+var testing=false,clicks=0,startT=0,timer=null;
+function spawnFloat(circle){
+  var f=document.createElement('span');
+  f.className='float';f.textContent='+1';
+  f.style.left=(100+Math.round(Math.random()*40-20))+'px';
+  f.style.top='40px';
+  circle.appendChild(f);
+  setTimeout(function(){f.remove();},800);
+}
+function stopTest(){
+  testing=false;clearInterval(timer);
+  var cps=clicks/10;
+  gi('cps-result').innerHTML='';
+  var line1=document.createElement('div');
+  line1.innerHTML='Итог: <b>'+cps.toFixed(2)+'</b> CPS • кликов: <b>'+clicks+'</b>';
+  gi('cps-result').appendChild(line1);
+  LS.setItem('ac_clicks',statVal('cl')+clicks);
+  LS.setItem('ac_tests',statVal('tests')+1);
+  var best=statVal('best');
+  if(cps>best)LS.setItem('ac_bestcps',cps.toFixed(2));
+  gi('cps-circle').classList.remove('hot');
+  gi('save-row').style.display='flex';
+  renderStats(false);observedStats2();
+}
+function observedStats2(){renderStats(false);}
+gi('cps-circle').addEventListener('click',function(){
+  var circle=gi('cps-circle');
+  if(!testing){
+    testing=true;clicks=1;startT=Date.now();
+    gi('cps-result').textContent='Кликай!';gi('save-row').style.display='none';
+    circle.classList.add('hot');
+    timer=setInterval(function(){
+      var t=(Date.now()-startT)/1000;
+      if(t>=10){gi('cps-time').textContent='0.0';stopTest();return;}
+      gi('cps-time').textContent=(10-t).toFixed(1);
+    },100);
+  }else{clicks++;}
+  spawnFloat(circle);
+});
+
+/* ---------- таблица лидеров ---------- */
+function renderBoard(){
+  var arr=loadJSON('ac_board',[]);
+  var tb=gi('lb-body');
+  if(!arr.length){gi('lb-empty').style.display='block';gi('lb-table').style.display='none';return;}
+  gi('lb-empty').style.display='none';gi('lb-table').style.display='table';
+  tb.innerHTML='';
+  arr.forEach(function(r,i){
+    var tr=document.createElement('tr');
+    var c1=document.createElement('td');
+    var badge=document.createElement('span');
+    badge.className=(i<3)?('medal m'+(i+1)):'medal';
+    badge.textContent=String(i+1);
+    c1.appendChild(badge);
+    var c2=document.createElement('td');c2.textContent=r.n;
+    var c3=document.createElement('td');c3.textContent=r.c.toFixed(2);
+    tr.appendChild(c1);tr.appendChild(c2);tr.appendChild(c3);
+    tb.appendChild(tr);
+  });
+}
+gi('lb-save').addEventListener('click',function(){
+  var cps=clicks/10;
+  var name=(gi('lb-name').value||'').trim()||'Без имени';
+  var arr=loadJSON('ac_board',[]);
+  arr.push({n:name,c:cps});
+  arr.sort(function(a,b){return b.c-a.c;});
+  arr=arr.slice(0,10);
+  LS.setItem('ac_board',JSON.stringify(arr));
+  gi('save-row').style.display='none';
+  gi('cps-result').innerHTML='';
+  var ok=document.createElement('div');ok.innerHTML='<b>Рекорд '+cps.toFixed(2)+' CPS записан в таблицу!</b>';
+  gi('cps-result').appendChild(ok);
+  renderBoard();
+});
+
+/* ---------- отзывы ---------- */
+function renderReviews(){
+  var arr=loadJSON('ac_reviews',[]);
+  var box=gi('rev-list');box.innerHTML='';
+  if(!arr.length){gi('rev-empty').style.display='block';return;}
+  gi('rev-empty').style.display='none';
+  arr.slice().reverse().forEach(function(r){
+    var card=document.createElement('div');card.className='rev-card';
+    var top=document.createElement('div');top.className='rev-top';
+    var name=document.createElement('strong');name.textContent=r.n;
+    var stars=document.createElement('span');stars.className='rev-stars';
+    var fill='';for(var i=0;i<5;i++)fill+=i<r.s?'\u2605':'\u2606';
+    stars.textContent=fill;
+    top.appendChild(name);top.appendChild(stars);
+    var txt=document.createElement('p');txt.textContent=r.t;
+    card.appendChild(top);card.appendChild(txt);
+    box.appendChild(card);
+  });
+}
+var lastRev='';
+gi('rev-copy').addEventListener('click',function(){
+  var done=function(){gi('rev-ok').textContent='Скопировано! Вставь (Ctrl+V) в чат @DurovKentxx в Telegram — и отзыв опубликуют на сайте для всех.';};
+  var fb=function(){
+    var ta=document.createElement('textarea');ta.value=lastRev;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');done();}
+    catch(e){gi('rev-ok').textContent='Не вышло скопировать автоматически — открой чат @DurovKentxx и отправь отзыв вручную.';}
+    ta.remove();
+  };
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lastRev).then(done,fb);}
+    else{fb();}
+  }catch(e){fb();}
+});
+
+gi('rev-form').addEventListener('submit',function(e){
+  e.preventDefault();
+  var name=(gi('rev-name').value||'').trim();
+  var text=(gi('rev-text').value||'').trim();
+  if(!name||!text){gi('rev-ok').textContent='Впиши имя и текст отзыва — и жми ещё раз.';return;}
+  var arr=loadJSON('ac_reviews',[]);
+  arr.push({n:name,s:parseInt(gi('rev-stars').value,10),t:text});
+  LS.setItem('ac_reviews',JSON.stringify(arr));
+  renderReviews();
+  gi('rev-name').value='';gi('rev-text').value='';
+  lastRev='Имя: '+name+' | Оценка: '+gi('rev-stars').value+'/5 | Отзыв: '+text;
+  gi('rev-copy').style.display='inline-block';
+  gi('rev-ok').textContent='Спасибо! Отзыв добавлен. Отправь его автору — скопируй кнопкой ниже и вставь в чат @DurovKentxx, тогда отзыв опубликуют для всех.';
+});
+
+/* ---------- скачивание ---------- */
+gi('btn-dl').addEventListener('click',function(){
+  LS.setItem('ac_downloads',statVal('dl')+1);
+  gi('dl-note').textContent='Скачано: '+fmt(statVal('dl'))+' раз на этом устройстве. Если открылась страница Google Drive — нажми там значок скачивания.';
+  renderStats(false);observedStats2();
+  window.open('https://drive.google.com/uc?export=download&id=1zdOoZByUcTXdN3CMUZs7pCBIZ_fL7pI5','_blank');
+});
+
+renderStats(false);
+renderBoard();
+renderReviews();
+observedStats();
+initReveal();
+</script>
+</body>
+</html>
